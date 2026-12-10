@@ -14,6 +14,7 @@ import { canopyCover, stimaCO2, stimaCO2Annua, stimaO2Annua, stimaPM10Annuo, val
 import { getFotoByAlbero } from '../lib/db'
 import CpcBadge from '../components/CpcBadge'
 import Inclinometro from '../components/Inclinometro'
+import MisuraAltezza from '../components/MisuraAltezza'
 
 const PASSI = ['Identificazione', 'Biometria', 'Contesto', 'Difetti', 'Sintesi', 'Riepilogo']
 
@@ -124,18 +125,31 @@ export default function SurveyPage() {
   const [erroreCom, setErroreCom] = useState('')
   const [gps, setGps] = useState({ stato: 'inattivo', accuratezza: null })
   const [inclinometroAperto, setInclinometroAperto] = useState(false)
+  const [misuraAltezzaAperta, setMisuraAltezzaAperta] = useState(false)
 
-  // apre l'inclinometro; su iOS 13+ il permesso ai sensori va chiesto nel gesto
-  const apriInclinometro = async () => {
+  // su iOS 13+ il permesso ai sensori di movimento va chiesto nel gesto (tocco)
+  const permessoSensori = async () => {
     try {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         const esito = await DeviceMotionEvent.requestPermission()
-        if (esito !== 'granted') return
+        if (esito !== 'granted') return false
       }
     } catch {
       /* alcuni browser lanciano fuori da un gesto: proviamo comunque ad aprire */
     }
-    setInclinometroAperto(true)
+    return true
+  }
+
+  const apriInclinometro = async () => {
+    if (await permessoSensori()) setInclinometroAperto(true)
+  }
+
+  // stima dell'altezza con fotocamera + sensori (il permesso fotocamera lo chiede il
+  // componente). Si apre anche a permesso negato: è il componente a spiegare perché
+  // non può misurare, invece di un tocco che non fa nulla.
+  const apriMisuraAltezza = async () => {
+    await permessoSensori()
+    setMisuraAltezzaAperta(true)
   }
 
   // toggle di un bersaglio; selezionando un "sito sensibile" imposta in automatico
@@ -1022,7 +1036,8 @@ export default function SurveyPage() {
                 ))}
               </datalist>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            {/* items-end: se un'etichetta va su due righe i campi restano allineati */}
+            <div className="grid grid-cols-3 items-end gap-3">
               <div>
                 <label className="mb-1 block text-sm font-medium">Altezza (m) *</label>
                 <input type="number" step="0.5" min="0" className="field" value={r.altezza_m} onChange={(e) => set('altezza_m', e.target.value)} />
@@ -1044,6 +1059,9 @@ export default function SurveyPage() {
                 <input type="number" step="0.5" min="0" className="field" value={r.altezza_bersaglio_m} onChange={(e) => set('altezza_bersaglio_m', e.target.value)} />
               </div>
             </div>
+            <button type="button" onClick={apriMisuraAltezza}
+              className="rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold text-white active:scale-95"
+              title="Stima l'altezza puntando la fotocamera a base e cima">📏 Misura l'altezza con la fotocamera</button>
             <details className="rounded-lg border border-slate-200 p-3 text-sm">
               <summary className="cursor-pointer font-medium text-slate-600">Dati branca principale (opzionale)</summary>
               <div className="mt-2 grid grid-cols-3 gap-3">
@@ -1706,6 +1724,16 @@ export default function SurveyPage() {
             setInclinometroAperto(false)
           }}
           onChiudi={() => setInclinometroAperto(false)}
+        />
+      )}
+
+      {misuraAltezzaAperta && (
+        <MisuraAltezza
+          onRegistra={(metri) => {
+            set('altezza_m', String(metri))
+            setMisuraAltezzaAperta(false)
+          }}
+          onChiudi={() => setMisuraAltezzaAperta(false)}
         />
       )}
     </div>

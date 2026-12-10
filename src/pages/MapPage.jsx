@@ -137,7 +137,9 @@ export default function MapPage() {
     }))
 
   return (
-    <div className="relative flex h-full">
+    // overflow-hidden: su telefono il pannello filtri chiuso scorre sotto il bordo
+    // inferiore; senza il taglio finirebbe sopra la barra di navigazione
+    <div className="relative flex h-full overflow-hidden">
       {sidebarAperta && (
         <button
           type="button"
@@ -350,7 +352,7 @@ export default function MapPage() {
           onClick={() => setAreaSel(null)}
         >
           <div
-            className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-2xl sm:rounded-2xl"
+            className="w-full max-w-md rounded-t-2xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:pb-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-1 flex items-center justify-between">
